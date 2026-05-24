@@ -9,3 +9,4 @@ _ref/
 node_modules/
 dist/
 *.bin.local
+web/.vercel/
