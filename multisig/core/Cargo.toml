@@ -1,0 +1,23 @@
+[package]
+name = "multisig_core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+# `host` enables std-side helpers (random secret generation, hex display).
+# Guest code can depend on this crate without `host` and stay no_std-friendly.
+host = ["dep:rand", "dep:hex"]
+
+[dependencies]
+nssa_core = { workspace = true }
+serde = { workspace = true }
+borsh = { workspace = true }
+sha2 = { workspace = true }
+
+rand = { workspace = true, optional = true }
+hex = { workspace = true, optional = true }

@@ -1,0 +1,82 @@
+[workspace]
+members = [
+    "multisig/core",
+    "multisig",
+    "multisig/methods",
+    "circuits/threshold-approval/methods",
+    "sdk",
+    "cli",
+    # Other members get added back as they are written:
+    # "integration_tests",
+    # "tools/idl-gen",
+]
+# Guest crates target riscv32im-risc0-zkvm-elf and form their own Cargo workspaces.
+exclude = [
+    "multisig/methods/guest",
+    "circuits/threshold-approval/methods/guest",
+    "_ref",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/REPLACE_ME/lez-private-multisig"
+
+[workspace.dependencies]
+# Logos / LEZ runtime (host features for tests and tx building).
+nssa_core = { git = "https://github.com/logos-blockchain/logos-execution-zone.git", tag = "v0.2.0-rc3", features = ["host"] }
+nssa = { git = "https://github.com/logos-blockchain/logos-execution-zone.git", tag = "v0.2.0-rc3", features = ["test-utils"] }
+
+# Local crates.
+multisig_core = { path = "multisig/core" }
+multisig_program = { path = "multisig" }
+threshold_approval_methods = { path = "circuits/threshold-approval/methods" }
+multisig_methods = { path = "multisig/methods" }
+private_multisig_sdk = { path = "sdk" }
+
+# Common deps pinned across the workspace.
+risc0-zkvm = { version = "=3.0.5" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+borsh = { version = "1.0", features = ["derive"] }
+anyhow = "1.0"
+thiserror = "1.0"
+hex = "0.4"
+clap = { version = "4.5", features = ["derive"] }
+tokio = { version = "1.28", features = ["net", "rt-multi-thread", "sync", "macros"] }
+sha2 = "0.10"
+rand = "0.8"
+
+[workspace.lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious  = { level = "deny", priority = -1 }
+perf        = { level = "deny", priority = -1 }
+style       = { level = "warn", priority = -1 }
+
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+allow_attributes = "warn"
+allow_attributes_without_reason = "deny"
+
+arithmetic_side_effects = "deny"
+indexing_slicing = "deny"
+
+as_conversions = "deny"
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_sign_loss = "deny"
+
+large_enum_variant = "deny"
+wildcard_enum_match_arm = "deny"
+
+module_name_repetitions = "allow"
+similar_names = "allow"

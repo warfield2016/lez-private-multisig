@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Docs — lez-private-multisig</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: { logos: { 600: '#5938e6', 700: '#4729b8' }, ink: { 200: '#e2e8f0', 400: '#94a3b8', 600: '#475569', 900: '#0f172a' } },
+    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+  } }
+};
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body { font-family: Inter, system-ui, sans-serif; background: #fafbff; }</style>
+</head>
+<body class="text-ink-900">
+<nav class="sticky top-0 z-20 backdrop-blur bg-white/70 border-b border-ink-200">
+  <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+    <a href="/" class="font-bold">← lez-private-multisig</a>
+    <a href="https://github.com/warfield2016/lez-private-multisig" class="rounded-lg bg-ink-900 text-white px-3 py-1.5 text-sm">GitHub</a>
+  </div>
+</nav>
+
+<main class="max-w-5xl mx-auto px-6 py-14">
+  <h1 class="text-4xl font-extrabold tracking-tight">Documentation</h1>
+  <p class="mt-3 text-ink-600 max-w-2xl">Four pages, all rendered from the canonical markdown in the repo. Start with Architecture; reviewers should read Nonce Compatibility to verify the LP-0002 success criterion.</p>
+
+  <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-4">
+    <a href="/docs/architecture.html" class="block rounded-2xl border border-ink-200 bg-white p-6 hover:border-logos-600 transition">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">Start here</div>
+      <div class="mt-1 text-xl font-bold">Architecture</div>
+      <div class="mt-2 text-sm text-ink-600">Threshold-proof scheme, nullifier design, snapshot root, SHA-256 vs Poseidon, why each design choice.</div>
+    </a>
+    <a href="/docs/security.html" class="block rounded-2xl border border-ink-200 bg-white p-6 hover:border-logos-600 transition">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">For reviewers</div>
+      <div class="mt-1 text-xl font-bold">Security notes</div>
+      <div class="mt-2 text-sm text-ink-600">Adversary models, property-by-property arguments, non-claims, reviewer audit checklist.</div>
+    </a>
+    <a href="/docs/nonce-compatibility.html" class="block rounded-2xl border border-ink-200 bg-white p-6 hover:border-logos-600 transition">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">LP-0002 success criterion</div>
+      <div class="mt-1 text-xl font-bold">LEZ nonce compatibility</div>
+      <div class="mt-2 text-sm text-ink-600">Exactly how the PoC's account-model blocker is resolved.</div>
+    </a>
+    <a href="/docs/integration.html" class="block rounded-2xl border border-ink-200 bg-white p-6 hover:border-logos-600 transition">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">For integrators</div>
+      <div class="mt-1 text-xl font-bold">Integration guide</div>
+      <div class="mt-2 text-sm text-ink-600">Multisig as treasury, multisig as auth layer for another LEZ program.</div>
+    </a>
+  </div>
+</main>
+</body>
+</html>

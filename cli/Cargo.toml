@@ -1,0 +1,33 @@
+[package]
+name = "lez-multisig-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "lez-multisig"
+path = "src/main.rs"
+
+[dependencies]
+# `default-features = false` here would emit a warning because the workspace dep has no
+# default-features key; instead the CLI's own `default` feature gates whether the prover is
+# wired through.
+private_multisig_sdk = { workspace = true }
+multisig_core = { workspace = true, features = ["host"] }
+nssa_core = { workspace = true }
+
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+borsh = { workspace = true }
+anyhow = { workspace = true }
+hex = { workspace = true }
+
+[features]
+default = ["prover"]
+# Enables `approve` proof generation; off by default for the lightweight `gen-identity` / `status`
+# build that doesn't need the threshold-approval ELF.
+prover = ["private_multisig_sdk/prover"]

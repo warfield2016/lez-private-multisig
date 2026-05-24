@@ -1,0 +1,6 @@
+# Vercel only deploys `web/`. Exclude everything else explicitly so the deploy bundle stays tiny.
+target/
+**/target/
+_ref/
+.git/
+*.bin.local

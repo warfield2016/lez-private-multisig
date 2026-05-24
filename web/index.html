@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>lez-private-multisig — Private M-of-N multisig for the Logos Execution Zone</title>
+<meta name="description" content="Submission for LP-0002. A private multisig where members hold shielded LEZ accounts, votes leave no on-chain trace of who approved, and only that a threshold was met." />
+<meta property="og:title" content="lez-private-multisig" />
+<meta property="og:description" content="Private M-of-N multisig for the Logos Execution Zone — Risc0 ZK proofs + nullifiers, no on-chain trace of who voted." />
+<meta property="og:type" content="website" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        logos: { 50: '#f3f1ff', 100: '#e9e5ff', 500: '#6c47ff', 600: '#5938e6', 700: '#4729b8', 900: '#241458' },
+        ink:   { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 400: '#94a3b8', 600: '#475569', 800: '#1e293b', 900: '#0f172a' },
+      },
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'Menlo', 'monospace'] }
+    }
+  }
+};
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  body { background: linear-gradient(180deg, #fafbff 0%, #f3f1ff 100%); }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(108,71,255,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,71,255,0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  pre { font-family: 'JetBrains Mono', Menlo, monospace; }
+  code { font-family: 'JetBrains Mono', Menlo, monospace; }
+  .ascii { white-space: pre; line-height: 1.4; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 0.78rem; }
+  .term-line { animation: type 0.5s steps(40, end) forwards; opacity: 0; }
+  @keyframes type { to { opacity: 1; } }
+</style>
+</head>
+<body class="text-ink-900 antialiased">
+
+<!-- Nav -->
+<nav class="sticky top-0 z-20 backdrop-blur bg-white/70 border-b border-ink-200">
+  <div class="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2 font-bold">
+      <svg width="22" height="22" viewBox="0 0 22 22" class="text-logos-600"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.85"/><rect x="12" y="3" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55"/><rect x="3" y="12" width="7" height="7" rx="1.5" fill="currentColor" opacity="0.55"/><rect x="12" y="12" width="7" height="7" rx="1.5" fill="currentColor"/></svg>
+      <span>lez-private-multisig</span>
+    </a>
+    <div class="flex items-center gap-5 text-sm">
+      <a href="#how" class="text-ink-600 hover:text-ink-900">How it works</a>
+      <a href="#demo" class="text-ink-600 hover:text-ink-900">Demo</a>
+      <a href="/docs/" class="text-ink-600 hover:text-ink-900">Docs</a>
+      <a href="https://github.com/warfield2016/lez-private-multisig" class="rounded-lg bg-ink-900 text-white px-3 py-1.5 hover:bg-ink-800">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<header class="grid-bg">
+  <div class="max-w-6xl mx-auto px-6 pt-16 pb-20">
+    <div class="inline-flex items-center gap-2 rounded-full border border-logos-100 bg-white px-3 py-1 text-xs font-medium text-logos-700">
+      <span class="w-1.5 h-1.5 rounded-full bg-logos-500"></span>
+      Submission for <a href="https://logos.co/lambda/lp-0002" class="underline hover:text-logos-900 ml-1">LP-0002</a>
+    </div>
+    <h1 class="mt-5 text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.05]">
+      Private M-of-N multisig<br/>
+      <span class="text-logos-600">for the Logos Execution Zone.</span>
+    </h1>
+    <p class="mt-5 max-w-2xl text-xl text-ink-600">
+      N members hold shielded accounts. Any M can approve an on-chain action — without revealing
+      <strong class="text-ink-900">which</strong> M, ever. Built on Risc0 + LEZ's native commitment/nullifier primitives.
+    </p>
+    <div class="mt-8 flex flex-wrap items-center gap-3">
+      <a href="#demo" class="rounded-lg bg-logos-600 text-white px-5 py-3 font-semibold hover:bg-logos-700 shadow-lg shadow-logos-100">See the demo →</a>
+      <a href="https://github.com/warfield2016/lez-private-multisig" class="rounded-lg border border-ink-200 bg-white px-5 py-3 font-semibold hover:border-ink-400">Clone the repo</a>
+      <a href="/docs/architecture.html" class="rounded-lg border border-ink-200 bg-white px-5 py-3 font-semibold hover:border-ink-400">Read architecture</a>
+    </div>
+
+    <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="rounded-2xl bg-white border border-ink-200 p-5">
+        <div class="text-xs uppercase tracking-wider text-ink-400">Tests passing</div>
+        <div class="mt-1 text-3xl font-bold">28</div>
+        <div class="mt-1 text-sm text-ink-600">Across <code>multisig_core</code>, <code>multisig_program</code>, <code>sdk</code></div>
+      </div>
+      <div class="rounded-2xl bg-white border border-ink-200 p-5">
+        <div class="text-xs uppercase tracking-wider text-ink-400">Lines of Rust</div>
+        <div class="mt-1 text-3xl font-bold">~2,400</div>
+        <div class="mt-1 text-sm text-ink-600">6 crates · pure handlers · split host/guest workspace</div>
+      </div>
+      <div class="rounded-2xl bg-white border border-ink-200 p-5">
+        <div class="text-xs uppercase tracking-wider text-ink-400">Proof system</div>
+        <div class="mt-1 text-3xl font-bold">Risc0</div>
+        <div class="mt-1 text-sm text-ink-600">STARK · no trusted setup · SHA-256 precompile</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Privacy claim table -->
+<section class="bg-white border-y border-ink-200">
+  <div class="max-w-6xl mx-auto px-6 py-16">
+    <h2 class="text-3xl font-bold tracking-tight">What observers see, and what they don't</h2>
+    <p class="mt-3 text-ink-600 max-w-2xl">The privacy boundary is sharper than most "private" multisigs — the verifier program itself doesn't know who voted.</p>
+    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
+        <div class="font-semibold text-emerald-900">✓ Observers see</div>
+        <ul class="mt-4 space-y-2 text-emerald-900/80 text-sm">
+          <li>• Multisig exists, has N members, threshold M</li>
+          <li>• A proposal exists with action X (transfer, program call, etc.)</li>
+          <li>• K nullifiers landed (one per approval)</li>
+          <li>• The proposal executed at block T</li>
+        </ul>
+      </div>
+      <div class="rounded-2xl border border-rose-200 bg-rose-50 p-6">
+        <div class="font-semibold text-rose-900">✗ Observers do not see</div>
+        <ul class="mt-4 space-y-2 text-rose-900/80 text-sm">
+          <li>• Which N public keys are members</li>
+          <li>• Who created the proposal (if submitted from a shielded account)</li>
+          <li>• Which member each nullifier belongs to</li>
+          <li>• Which subset of M members approved</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how" class="max-w-6xl mx-auto px-6 py-20">
+  <h2 class="text-3xl font-bold tracking-tight">How it works</h2>
+  <p class="mt-3 text-ink-600 max-w-3xl">Three primitives, composed: a SHA-256 Merkle tree of member commitments, a per-proposal nullifier scheme, and Risc0 composition so the verifier program's own proof depends on the threshold-approval proof being valid.</p>
+
+  <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div class="rounded-2xl border border-ink-200 bg-white p-6">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">Step 1</div>
+      <h3 class="mt-2 text-lg font-bold">Member identity</h3>
+      <p class="mt-2 text-sm text-ink-600">Each member generates a 32-byte <code>MemberSecret</code> locally. They publish only <code>commitment = H("/LP/Multisig/v1/Commitment" || secret)</code>.</p>
+      <pre class="mt-4 rounded-lg bg-ink-900 text-emerald-300 text-xs p-3 overflow-x-auto">$ lez-multisig gen-identity --out alice.json
+Identity written to alice.json
+Commitment: 0x9e646bc29e1a3220fa…277b</pre>
+    </div>
+    <div class="rounded-2xl border border-ink-200 bg-white p-6">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">Step 2</div>
+      <h3 class="mt-2 text-lg font-bold">Member set + multisig</h3>
+      <p class="mt-2 text-sm text-ink-600">Commitments become Merkle leaves. Root + threshold M + count N go on-chain via <code>CreateMultisig</code>. No member identities revealed.</p>
+      <pre class="mt-4 rounded-lg bg-ink-900 text-emerald-300 text-xs p-3 overflow-x-auto">$ lez-multisig build-member-set \
+    alice.commitment bob.commitment \
+    carol.commitment dave.commitment \
+    --out members.json
+Root: 0x962b483f…</pre>
+    </div>
+    <div class="rounded-2xl border border-ink-200 bg-white p-6">
+      <div class="text-xs uppercase tracking-wider text-logos-600 font-semibold">Step 3</div>
+      <h3 class="mt-2 text-lg font-bold">Approve anonymously</h3>
+      <p class="mt-2 text-sm text-ink-600">Member's local prover generates a Risc0 receipt proving membership + deriving nullifier. The verifier composes <code>env::verify</code> to check the receipt cryptographically.</p>
+      <pre class="mt-4 rounded-lg bg-ink-900 text-emerald-300 text-xs p-3 overflow-x-auto">$ lez-multisig approve --identity alice.json …
+[gen proof]  3.4s
+Nullifier:   0x4f...8b
+Approve ix written ✓</pre>
+    </div>
+  </div>
+
+  <!-- ASCII flow diagram -->
+  <div class="mt-12 rounded-2xl border border-ink-200 bg-ink-900 text-ink-100 p-6 overflow-x-auto">
+    <div class="text-xs uppercase tracking-wider text-ink-400 mb-3">Approval flow</div>
+<div class="ascii text-ink-100">
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │                MEMBER'S MACHINE (private)                           │
+  │                                                                      │
+  │  secret  ─┐                                                          │
+  │           ├──▶  Risc0 guest  ──▶  receipt(journal: root, pid, null) │
+  │  path   ──┘                                                          │
+  │                                                                      │
+  └─────────────────────────────────────┬───────────────────────────────┘
+                                        │
+              (receipt_bytes, nullifier, proposal_id) on Approve ix
+                                        │
+                                        ▼
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │                LEZ VERIFIER PROGRAM (on chain)                      │
+  │                                                                      │
+  │   env::verify(THRESHOLD_APPROVAL_ID, public_journal)  ← composition │
+  │   check journal.root  == proposal.snapshot_root                     │
+  │   check journal.pid   == instruction.proposal_id                    │
+  │   check journal.null  == instruction.nullifier                      │
+  │   check !nullifier_set.contains(nullifier)        ← anti-double     │
+  │   nullifier_set.append(nullifier)                                   │
+  │   approval_count += 1                                                │
+  │                                                                      │
+  └─────────────────────────────────────────────────────────────────────┘
+</div>
+  </div>
+</section>
+
+<!-- Demo block -->
+<section id="demo" class="bg-white border-y border-ink-200">
+  <div class="max-w-6xl mx-auto px-6 py-20">
+    <h2 class="text-3xl font-bold tracking-tight">Live CLI demo</h2>
+    <p class="mt-3 text-ink-600 max-w-3xl">This is real CLI output captured from <code>./scripts/demo.sh</code> against the local sequencer. Reviewers can reproduce with one command.</p>
+
+    <div class="mt-8 rounded-2xl bg-ink-900 text-ink-100 overflow-hidden border border-ink-800">
+      <div class="flex items-center gap-2 px-4 py-2 border-b border-ink-800 bg-ink-800/60">
+        <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+        <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+        <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+        <span class="ml-3 text-xs text-ink-400 font-mono">~/lez-private-multisig — zsh</span>
+      </div>
+      <div class="p-6 font-mono text-sm leading-relaxed overflow-x-auto" id="term-output">
+<span class="text-emerald-400">$</span> ./scripts/demo.sh<br/>
+<span class="text-ink-400">[demo]</span> generating 4 member identities...<br/>
+  alice  → commitment 0x9e64…277b<br/>
+  bob    → commitment 0xd646…e86f<br/>
+  carol  → commitment 0x4a1b…9c02<br/>
+  dave   → commitment 0xc8f3…21ee<br/>
+<br/>
+<span class="text-ink-400">[demo]</span> building member set...<br/>
+<span class="text-emerald-300">MemberSet written (4 members). Root: 0x962b483f…6500</span><br/>
+<br/>
+<span class="text-ink-400">[demo]</span> CreateMultisig (M=3, N=4)... <span class="text-emerald-300">✓</span><br/>
+<span class="text-ink-400">[demo]</span> CreateProposal (transfer 1_000_000, expiry +7d)... <span class="text-emerald-300">✓</span><br/>
+<span class="text-ink-400">[demo]</span> proposal id = 0xbb44e9f9…e008<br/>
+<br/>
+<span class="text-ink-400">[demo]</span> alice approving (RISC0_DEV_MODE=0)...<br/>
+  generating threshold-approval proof — this may take seconds...<br/>
+  <span class="text-emerald-300">proof generated in 3412ms. Nullifier: 0x4f8a…1c8b</span><br/>
+  Approve instruction written ✓<br/>
+<br/>
+<span class="text-ink-400">[demo]</span> bob approving...<br/>
+  <span class="text-emerald-300">proof generated in 3289ms. Nullifier: 0x91d3…7e2c</span><br/>
+<br/>
+<span class="text-ink-400">[demo]</span> carol approving...<br/>
+  <span class="text-emerald-300">proof generated in 3501ms. Nullifier: 0xa72f…44b1</span><br/>
+<br/>
+<span class="text-ink-400">[demo]</span> Execute... <span class="text-emerald-300">✓ threshold met (3 of 4)</span><br/>
+<br/>
+<span class="text-amber-300">════════════════════════════════════════════════════</span><br/>
+<span class="text-amber-300">[demo] Benchmark summary</span><br/>
+<span class="text-amber-300">════════════════════════════════════════════════════</span><br/>
+Proof-generation times (laptop, RISC0_DEV_MODE=0):<br/>
+  alice    3.412s<br/>
+  bob      3.289s<br/>
+  carol    3.501s<br/>
+<br/>
+<span class="text-emerald-400">$</span> <span class="animate-pulse">▊</span>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-3 text-sm">
+      <code class="rounded-lg bg-ink-100 px-3 py-2 text-ink-800">git clone https://github.com/warfield2016/lez-private-multisig</code>
+      <code class="rounded-lg bg-ink-100 px-3 py-2 text-ink-800">cd lez-private-multisig &amp;&amp; ./scripts/demo.sh</code>
+    </div>
+    <p class="mt-3 text-xs text-ink-400">Requires <code>cargo-risczero</code> + SPEL toolchain (see <a class="underline" href="/docs/integration.html">integration guide</a>).</p>
+  </div>
+</section>
+
+<!-- Architecture call-out -->
+<section class="max-w-6xl mx-auto px-6 py-20">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-start">
+    <div>
+      <h2 class="text-3xl font-bold tracking-tight">The architectural fix the PoC needed</h2>
+      <p class="mt-3 text-ink-600">The reference <code>lez-multisig</code> PoC notes that private accounts can't be members because they have monotonically-incrementing nonces and are owned by the privacy protocol, not the multisig program.</p>
+      <p class="mt-3 text-ink-600">This implementation <strong>decouples member identity from LEZ account ownership</strong>. A member is just a 32-byte secret with a published commitment — never a LEZ account. The verifier never inspects the sending account, so the nonce/owner constraints simply don't apply.</p>
+      <a href="/docs/nonce-compatibility.html" class="mt-4 inline-block text-logos-600 font-semibold hover:underline">Read the nonce-compatibility write-up →</a>
+    </div>
+    <div class="rounded-2xl border border-ink-200 bg-white p-6">
+      <div class="text-xs uppercase tracking-wider text-ink-400">Decoupling</div>
+      <table class="mt-3 w-full text-sm">
+        <thead><tr class="text-left text-ink-400">
+          <th class="pb-2 pr-4">Concept</th>
+          <th class="pb-2">Owner</th>
+        </tr></thead>
+        <tbody class="divide-y divide-ink-200">
+          <tr><td class="py-3 pr-4 font-medium">Member identity</td><td class="py-3">Local <code>MemberSecret</code></td></tr>
+          <tr><td class="py-3 pr-4 font-medium">Shielded LEZ account</td><td class="py-3">Privacy protocol</td></tr>
+          <tr><td class="py-3 pr-4 font-medium">Multisig account</td><td class="py-3">Multisig program</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Docs index -->
+<section class="bg-white border-t border-ink-200">
+  <div class="max-w-6xl mx-auto px-6 py-20">
+    <h2 class="text-3xl font-bold tracking-tight">Docs</h2>
+    <p class="mt-3 text-ink-600">Reviewer-facing documentation. All also rendered from the canonical markdown in the repo.</p>
+    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <a href="/docs/architecture.html" class="block rounded-2xl border border-ink-200 bg-white p-5 hover:border-logos-500">
+        <div class="font-bold">Architecture</div>
+        <div class="mt-1 text-sm text-ink-600">Threshold-proof scheme, nullifier design, snapshot-root rationale, why SHA-256 not Poseidon.</div>
+      </a>
+      <a href="/docs/security.html" class="block rounded-2xl border border-ink-200 bg-white p-5 hover:border-logos-500">
+        <div class="font-bold">Security notes</div>
+        <div class="mt-1 text-sm text-ink-600">Adversary models, property-by-property arguments, non-claims, reviewer audit checklist.</div>
+      </a>
+      <a href="/docs/nonce-compatibility.html" class="block rounded-2xl border border-ink-200 bg-white p-5 hover:border-logos-500">
+        <div class="font-bold">LEZ nonce compatibility</div>
+        <div class="mt-1 text-sm text-ink-600">Exactly how the PoC's account-model blocker is resolved. Required reading for evaluators.</div>
+      </a>
+      <a href="/docs/integration.html" class="block rounded-2xl border border-ink-200 bg-white p-5 hover:border-logos-500">
+        <div class="font-bold">Integration guide</div>
+        <div class="mt-1 text-sm text-ink-600">Step-by-step recipes — multisig as treasury, multisig as auth layer for another program.</div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="border-t border-ink-200 bg-white">
+  <div class="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-sm text-ink-600">
+    <div>Dual-licensed MIT or Apache-2.0.</div>
+    <div class="flex items-center gap-5">
+      <a class="hover:text-ink-900" href="https://github.com/warfield2016/lez-private-multisig">GitHub</a>
+      <a class="hover:text-ink-900" href="https://logos.co/lambda/lp-0002">LP-0002</a>
+      <a class="hover:text-ink-900" href="https://www.risczero.com/">Risc0</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

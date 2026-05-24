@@ -1,0 +1,11 @@
+target/
+**/target/
+Cargo.lock.bak
+.DS_Store
+*.swp
+.idea/
+.vscode/
+_ref/
+node_modules/
+dist/
+*.bin.local

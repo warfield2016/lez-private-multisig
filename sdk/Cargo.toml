@@ -1,0 +1,33 @@
+[package]
+name = "private_multisig_sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+multisig_core = { workspace = true, features = ["host"] }
+nssa_core = { workspace = true }
+
+risc0-zkvm = { workspace = true, features = ["std"] }
+borsh = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+hex = { workspace = true }
+rand = { workspace = true }
+sha2 = { workspace = true }
+# Optional: pull threshold-approval methods so the SDK can prove without callers wiring the ELF
+# in themselves. Behind a feature so wallet-only clients don't pay the build cost.
+threshold_approval_methods = { workspace = true, optional = true }
+
+[features]
+default = ["prover"]
+# Enables `ProofBuilder::prove()` (requires the threshold-approval ELF).
+prover = ["dep:threshold_approval_methods"]
+
+[dev-dependencies]
+tempfile = "3"
