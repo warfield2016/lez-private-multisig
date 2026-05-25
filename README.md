@@ -55,18 +55,43 @@ _ref/                      Read-only clones of upstream Logos repos (gitignored)
 # Lint everything (skips expensive guest builds)
 RISC0_SKIP_BUILD=1 cargo clippy --workspace --all-targets -- -D warnings
 
-# Unit + handler tests (no zkVM)
+# Unit + handler tests (no zkVM) — 28 tests pass
 RISC0_DEV_MODE=1 cargo test --workspace
 
-# Build guest binaries
-cargo risczero build --manifest-path circuits/threshold-approval/methods/guest/Cargo.toml
-cargo risczero build --manifest-path multisig/methods/guest/Cargo.toml
+# Build both guest binaries (auto-detects Intel Mac and uses Docker workaround)
+./scripts/build-guests.sh
 
 # Full end-to-end demo with real proofs
 ./scripts/demo.sh
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the full design.
+
+## Building from source
+
+### Prerequisites
+
+| Tool | Why | Install |
+|---|---|---|
+| Rust 1.94.0 | Host code | [rustup.rs](https://rustup.rs) |
+| `cargo-risczero` 3.0.5 | Guest binary builds | `cargo install cargo-risczero --version 3.0.5 --locked --bin cargo-risczero` |
+| `rzup` 0.5.1 | Risc Zero toolchain manager | `cargo install rzup --locked` |
+| Risc0 Rust toolchain | Compiles guest to `riscv32im-risc0-zkvm-elf` | `rzup install rust` |
+| Docker | Reproducible guest builds | [docker.com](https://docker.com) |
+| SPEL toolchain (`spel`, `wallet`) | Deploy + invoke programs on LEZ | [github.com/logos-co/spel](https://github.com/logos-co/spel) |
+
+### Intel Mac note
+
+Risc Zero does not publish their Rust toolchain for `x86_64-apple-darwin`. `rzup install rust`
+will return a 404. The workaround — fully automated — is `./scripts/build-guests.sh`, which
+detects Intel Mac and dispatches the guest build to a Linux x86_64 Docker container that
+*can* fetch the toolchain. The resulting RISC-V bytecode is bit-identical regardless of host.
+
+The first run builds the `lez-multisig-builder` image (~10 min); subsequent runs reuse cached
+layers and complete in ~2 min. See [scripts/Dockerfile.builder](scripts/Dockerfile.builder)
+for the recipe.
+
+ARM Mac and Linux hosts build natively — no Docker required.
 
 ## License
 
