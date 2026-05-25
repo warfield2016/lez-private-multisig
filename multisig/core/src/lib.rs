@@ -272,7 +272,11 @@ fn fold_pairs(mut layer: Vec<[u8; HASH_LEN]>) -> [u8; HASH_LEN] {
             let mut hasher = Sha256::new();
             // `chunks(2)` always yields slices of len 1 or 2; the first element exists by
             // construction. Use `first()` to keep clippy's no-indexing rule happy.
-            hasher.update(pair.first().copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH));
+            hasher.update(
+                pair.first()
+                    .copied()
+                    .unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH),
+            );
             hasher.update(
                 pair.get(1)
                     .copied()
@@ -310,11 +314,21 @@ pub fn membership_proof_for(members: &[MemberCommitment], index: usize) -> Membe
         // but workspace clippy disallows raw arithmetic. Use checked variants so any future
         // refactor that violates the invariant panics with a clear message instead of UB.
         let sibling = if idx & 1 == 0 {
-            let right = idx.checked_add(1).expect("merkle index does not overflow usize");
-            layer.get(right).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
+            let right = idx
+                .checked_add(1)
+                .expect("merkle index does not overflow usize");
+            layer
+                .get(right)
+                .copied()
+                .unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
         } else {
-            let left = idx.checked_sub(1).expect("odd merkle index has a left sibling");
-            layer.get(left).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
+            let left = idx
+                .checked_sub(1)
+                .expect("odd merkle index has a left sibling");
+            layer
+                .get(left)
+                .copied()
+                .unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
         };
         path.push(sibling);
         // Fold this layer into the next.
@@ -323,7 +337,11 @@ pub fn membership_proof_for(members: &[MemberCommitment], index: usize) -> Membe
             let mut hasher = Sha256::new();
             // `chunks(2)` always yields slices of len 1 or 2; the first element exists by
             // construction. Use `first()` to keep clippy's no-indexing rule happy.
-            hasher.update(pair.first().copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH));
+            hasher.update(
+                pair.first()
+                    .copied()
+                    .unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH),
+            );
             hasher.update(
                 pair.get(1)
                     .copied()
