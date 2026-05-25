@@ -39,30 +39,35 @@ build_in_docker() {
   fi
 
   echo "[build-guests] Building both guests inside Docker..."
-  # Why this many flags:
-  #   --user             keeps target/ files owned by the host user, not root.
-  #   -v ...registry     caches the crates registry across runs (saves ~30s every invocation).
-  #   -v docker.sock     lets `cargo risczero build` inside the container spawn a nested
-  #                      riscv32im build container on the host daemon (Docker-in-Docker via
-  #                      socket sharing — the cleanest way to make Risc0's docker dispatch work).
-  #   --group-add docker member adds the host user to the docker group inside the container so
-  #                              non-root invocations can use the socket.
+  # Why this design:
+  #   * Run as root inside (no --user) because cargo risczero build shells out to the host docker
+  #     daemon via a mounted /var/run/docker.sock owned by root inside the container; --group-add
+  #     was insufficient on Docker-for-Mac where the socket is bind-mounted root:root with no gid
+  #     mapping back to a usable host group.
+  #   * Chown the produced target/ trees back to the host user as a final step so future host-side
+  #     cargo invocations can read them.
+  #   * Cache the crates registry across runs (saves ~30s every invocation).
+  HOST_UID=$(id -u); HOST_GID=$(id -g)
   docker run --rm \
-    --user "$(id -u):$(id -g)" \
-    --group-add "$(stat -f '%g' /var/run/docker.sock 2>/dev/null || stat -c '%g' /var/run/docker.sock)" \
     -v "$REPO_ROOT":/work \
     -v "$HOME/.cargo/registry":/usr/local/cargo/registry \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -e CARGO_HOME=/usr/local/cargo \
+    -e HOST_UID="$HOST_UID" \
+    -e HOST_GID="$HOST_GID" \
     lez-multisig-builder \
-    bash -c "
+    bash -c '
       set -euo pipefail
       cd /work
-      echo '[builder] threshold-approval...'
+      echo "[builder] threshold-approval..."
       cargo risczero build --manifest-path circuits/threshold-approval/methods/guest/Cargo.toml
-      echo '[builder] multisig...'
+      echo "[builder] multisig..."
       cargo risczero build --manifest-path multisig/methods/guest/Cargo.toml
-    "
+      # Hand the artefacts back to the host user.
+      chown -R "$HOST_UID:$HOST_GID" \
+        circuits/threshold-approval/methods/guest/target \
+        multisig/methods/guest/target 2>/dev/null || true
+    '
 }
 
 echo "[build-guests] Host: $(uname) $(uname -m)"
