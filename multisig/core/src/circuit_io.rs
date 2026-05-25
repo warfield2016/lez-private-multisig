@@ -55,9 +55,7 @@ impl SerdeMembershipProof {
 
 /// Public output committed by the guest to the journal. The verifier checks all three match
 /// what the on-chain instruction claims.
-#[derive(
-    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, BorshSerialize, BorshDeserialize,
-)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, BorshSerialize, BorshDeserialize)]
 pub struct ApprovalPublic {
     pub member_set_root: MemberSetRoot,
     pub proposal_id: ProposalId,

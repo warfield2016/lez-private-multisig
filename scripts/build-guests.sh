@@ -39,11 +39,20 @@ build_in_docker() {
   fi
 
   echo "[build-guests] Building both guests inside Docker..."
-  # `--user` keeps target/ files owned by the host user, not root.
+  # Why this many flags:
+  #   --user             keeps target/ files owned by the host user, not root.
+  #   -v ...registry     caches the crates registry across runs (saves ~30s every invocation).
+  #   -v docker.sock     lets `cargo risczero build` inside the container spawn a nested
+  #                      riscv32im build container on the host daemon (Docker-in-Docker via
+  #                      socket sharing — the cleanest way to make Risc0's docker dispatch work).
+  #   --group-add docker member adds the host user to the docker group inside the container so
+  #                              non-root invocations can use the socket.
   docker run --rm \
     --user "$(id -u):$(id -g)" \
+    --group-add "$(stat -f '%g' /var/run/docker.sock 2>/dev/null || stat -c '%g' /var/run/docker.sock)" \
     -v "$REPO_ROOT":/work \
     -v "$HOME/.cargo/registry":/usr/local/cargo/registry \
+    -v /var/run/docker.sock:/var/run/docker.sock \
     -e CARGO_HOME=/usr/local/cargo \
     lez-multisig-builder \
     bash -c "

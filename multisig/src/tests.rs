@@ -1,6 +1,17 @@
 //! Handler-level unit tests. These execute the verifier program's state transitions on plain
 //! Rust types — no zkVM. Together they cover every state edge a real on-chain run would touch.
 
+// Tests are allowed to panic on invariant violations (that's the point of `assert!` and
+// indexing into known-length vectors); the strict workspace lints would otherwise force every
+// test line through `.expect()` + `.first()`. Same logic for arithmetic_side_effects on the
+// tiny `i + 1` loop ranges used to construct test fixtures.
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    reason = "tests panic on failure by design"
+)]
+
 use nssa_core::{
     account::{Account, AccountId, AccountWithMetadata, Data, Nonce},
     program::DEFAULT_PROGRAM_ID,
@@ -369,7 +380,10 @@ fn execute_requires_threshold() {
         expected_proposal_id: proposal_id,
     })
     .unwrap_err();
-    assert!(matches!(err, MultisigError::ThresholdNotMet { have: 1, need: 2 }));
+    assert!(matches!(
+        err,
+        MultisigError::ThresholdNotMet { have: 1, need: 2 }
+    ));
 }
 
 #[test]

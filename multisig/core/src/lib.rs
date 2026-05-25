@@ -9,6 +9,14 @@
 //! identically inside and outside the zkVM.
 
 #![cfg_attr(not(feature = "host"), no_std)]
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        reason = "tests panic on failure by design"
+    )
+)]
 
 extern crate alloc;
 
@@ -262,14 +270,23 @@ fn fold_pairs(mut layer: Vec<[u8; HASH_LEN]>) -> [u8; HASH_LEN] {
         let mut next = Vec::with_capacity(layer.len().div_ceil(2));
         for pair in layer.chunks(2) {
             let mut hasher = Sha256::new();
-            hasher.update(pair[0]);
-            hasher.update(pair.get(1).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH));
+            // `chunks(2)` always yields slices of len 1 or 2; the first element exists by
+            // construction. Use `first()` to keep clippy's no-indexing rule happy.
+            hasher.update(pair.first().copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH));
+            hasher.update(
+                pair.get(1)
+                    .copied()
+                    .unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH),
+            );
             let out: [u8; HASH_LEN] = hasher.finalize().into();
             next.push(out);
         }
         layer = next;
     }
-    layer.into_iter().next().expect("layer non-empty after padding")
+    layer
+        .into_iter()
+        .next()
+        .expect("layer non-empty after padding")
 }
 
 /// Compute a membership proof for the i-th leaf in a member set. The proof shape matches
@@ -289,18 +306,29 @@ pub fn membership_proof_for(members: &[MemberCommitment], index: usize) -> Membe
     let mut path = Vec::new();
     let mut idx = index;
     while layer.len() > 1 {
+        // `idx + 1` and `idx - 1` are safe by tree invariants (even idx <= len-2, odd idx >= 1)
+        // but workspace clippy disallows raw arithmetic. Use checked variants so any future
+        // refactor that violates the invariant panics with a clear message instead of UB.
         let sibling = if idx & 1 == 0 {
-            layer.get(idx + 1).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
+            let right = idx.checked_add(1).expect("merkle index does not overflow usize");
+            layer.get(right).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
         } else {
-            layer.get(idx - 1).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
+            let left = idx.checked_sub(1).expect("odd merkle index has a left sibling");
+            layer.get(left).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH)
         };
         path.push(sibling);
         // Fold this layer into the next.
         let mut next = Vec::with_capacity(layer.len().div_ceil(2));
         for pair in layer.chunks(2) {
             let mut hasher = Sha256::new();
-            hasher.update(pair[0]);
-            hasher.update(pair.get(1).copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH));
+            // `chunks(2)` always yields slices of len 1 or 2; the first element exists by
+            // construction. Use `first()` to keep clippy's no-indexing rule happy.
+            hasher.update(pair.first().copied().unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH));
+            hasher.update(
+                pair.get(1)
+                    .copied()
+                    .unwrap_or(nssa_core::DUMMY_COMMITMENT_HASH),
+            );
             let out: [u8; HASH_LEN] = hasher.finalize().into();
             next.push(out);
         }
@@ -332,7 +360,10 @@ mod tests {
         let n1 = secret.nullifier(&p1);
         let n1_again = secret.nullifier(&p1);
         let n2 = secret.nullifier(&p2);
-        assert_eq!(n1.0, n1_again.0, "same (secret, proposal) -> same nullifier");
+        assert_eq!(
+            n1.0, n1_again.0,
+            "same (secret, proposal) -> same nullifier"
+        );
         assert_ne!(n1.0, n2.0, "different proposals -> different nullifiers");
     }
 
@@ -361,8 +392,9 @@ mod tests {
 
     #[test]
     fn padding_does_not_change_membership_for_existing_members() {
-        let three: Vec<MemberCommitment> =
-            (0..3_u8).map(|i| MemberSecret([i; 32]).commitment()).collect();
+        let three: Vec<MemberCommitment> = (0..3_u8)
+            .map(|i| MemberSecret([i; 32]).commitment())
+            .collect();
         let mut four = three.clone();
         // Adding a different commitment changes the root, but the proofs for the originals must
         // recompute against the new root only when produced from the new tree.
@@ -371,9 +403,10 @@ mod tests {
         let root4 = compute_member_set_root(&four);
         assert_ne!(root3.0, root4.0);
         let proof_in_three = membership_proof_for(&three, 0);
-        assert!(verify_membership(&three[0], &proof_in_three, &root3));
+        let first = three.first().expect("three members were just constructed");
+        assert!(verify_membership(first, &proof_in_three, &root3));
         // Same leaf, different tree -> proof from the 3-tree must NOT verify under the 4-tree root.
-        assert!(!verify_membership(&three[0], &proof_in_three, &root4));
+        assert!(!verify_membership(first, &proof_in_three, &root4));
     }
 
     #[test]

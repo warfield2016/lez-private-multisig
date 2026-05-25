@@ -17,10 +17,14 @@ FROM rust:1.94-bookworm AS base
 RUN apt-get update && apt-get install -y --no-install-recommends \
         clang \
         cmake \
+        docker.io \
         git \
         libssl-dev \
         pkg-config \
     && rm -rf /var/lib/apt/lists/*
+
+# `cargo risczero build` shells out to docker to spin up a *nested* riscv32im build container.
+# We install the docker CLI here; the host socket is mounted at runtime in scripts/build-guests.sh.
 
 # Install cargo-risczero and rzup from crates.io. Pinning to the exact versions the host
 # workspace uses keeps everyone deterministic. RISC0_SKIP_BUILD_KERNELS=1 mirrors the host-side

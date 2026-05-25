@@ -32,9 +32,7 @@ pub struct CreateProposalOutput {
 ///
 /// We bump the multisig's `proposal_nonce`, derive the deterministic `ProposalId`, snapshot
 /// the current member-set root, and initialise the proposal account.
-pub fn create_proposal(
-    args: CreateProposalArgs,
-) -> Result<CreateProposalOutput, MultisigError> {
+pub fn create_proposal(args: CreateProposalArgs) -> Result<CreateProposalOutput, MultisigError> {
     let CreateProposalArgs {
         multisig,
         proposal_target,

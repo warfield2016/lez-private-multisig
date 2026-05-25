@@ -1,0 +1,19 @@
+[package]
+name = "idl-gen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "idl-gen"
+path = "src/main.rs"
+
+[dependencies]
+# Pinned to the same SPEL tag as the guest binaries — guarantees the IDL we emit reflects the
+# exact macro behaviour the on-chain program implements.
+spel-framework-core = { git = "https://github.com/logos-co/spel.git", tag = "v0.3.0", features = ["idl-gen"] }
+serde_json = { workspace = true }
+toml = "0.8"

@@ -4,10 +4,7 @@
 //! This handler takes the *verified* public inputs as a precondition, so the same logic is
 //! callable from host-side tests with a stub `ApprovalPublic`.
 
-use nssa_core::{
-    account::AccountWithMetadata,
-    program::AccountPostState,
-};
+use nssa_core::{account::AccountWithMetadata, program::AccountPostState};
 
 use multisig_core::{ApprovalPublic, Proposal, ProposalId, ProposalStatus, VoteNullifier};
 

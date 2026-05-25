@@ -57,6 +57,9 @@ pub fn create_multisig(args: CreateMultisigArgs) -> Result<CreateMultisigOutput,
     acct.data = (&initial).into();
 
     Ok(CreateMultisigOutput {
-        post_states: vec![AccountPostState::new_claimed_if_default(acct, Claim::Authorized)],
+        post_states: vec![AccountPostState::new_claimed_if_default(
+            acct,
+            Claim::Authorized,
+        )],
     })
 }

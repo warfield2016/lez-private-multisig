@@ -44,7 +44,9 @@ impl MemberSet {
     /// Position of a commitment, or `None` if missing.
     #[must_use]
     pub fn index_of(&self, c: &MemberCommitment) -> Option<usize> {
-        self.members.iter().position(|m| m.as_bytes() == c.as_bytes())
+        self.members
+            .iter()
+            .position(|m| m.as_bytes() == c.as_bytes())
     }
 
     /// Merkle root over the canonical (sorted) leaf order.
@@ -73,7 +75,10 @@ mod tests {
 
     #[test]
     fn sorting_is_deterministic() {
-        let raw: Vec<_> = (0..5_u8).rev().map(|i| MemberSecret([i; 32]).commitment()).collect();
+        let raw: Vec<_> = (0..5_u8)
+            .rev()
+            .map(|i| MemberSecret([i; 32]).commitment())
+            .collect();
         let s1 = MemberSet::new(raw.clone());
         let s2 = MemberSet::new(raw.into_iter().rev().collect());
         assert_eq!(s1.root().as_bytes(), s2.root().as_bytes());

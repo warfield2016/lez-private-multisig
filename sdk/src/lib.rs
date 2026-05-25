@@ -6,6 +6,15 @@
 //!   * `ProofBuilder`    — generate a threshold-approval Risc0 proof for one approval.
 //!   * `instruction`     — Borsh-encoded payloads ready to be wrapped in a LEZ transaction.
 
+#![cfg_attr(
+    test,
+    allow(
+        clippy::unwrap_used,
+        clippy::indexing_slicing,
+        reason = "tests panic on failure by design"
+    )
+)]
+
 pub mod identity;
 pub mod instruction;
 pub mod member_set;

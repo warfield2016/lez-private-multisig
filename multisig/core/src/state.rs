@@ -79,7 +79,9 @@ impl Proposal {
     /// True if this nullifier was already counted.
     #[must_use]
     pub fn has_nullifier(&self, n: &VoteNullifier) -> bool {
-        self.nullifiers.iter().any(|seen| seen.as_bytes() == n.as_bytes())
+        self.nullifiers
+            .iter()
+            .any(|seen| seen.as_bytes() == n.as_bytes())
     }
 }
 

@@ -1,0 +1,113 @@
+{
+  "version": "0.1.0",
+  "name": "multisig",
+  "instructions": [
+    {
+      "name": "create_multisig_ix",
+      "accounts": [
+        {
+          "name": "multisig_target",
+          "writable": false,
+          "signer": false,
+          "init": false
+        }
+      ],
+      "args": [
+        {
+          "name": "member_set_root",
+          "type": {
+            "defined": "MemberSetRoot"
+          }
+        },
+        {
+          "name": "threshold_m",
+          "type": "u32"
+        },
+        {
+          "name": "member_count_n",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "create_proposal_ix",
+      "accounts": [
+        {
+          "name": "multisig",
+          "writable": false,
+          "signer": false,
+          "init": false
+        },
+        {
+          "name": "proposal_target",
+          "writable": false,
+          "signer": false,
+          "init": false
+        }
+      ],
+      "args": [
+        {
+          "name": "action",
+          "type": {
+            "defined": "ProposalAction"
+          }
+        },
+        {
+          "name": "expiry_ms",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "approve_ix",
+      "accounts": [
+        {
+          "name": "proposal",
+          "writable": false,
+          "signer": false,
+          "init": false
+        }
+      ],
+      "args": [
+        {
+          "name": "proposal_id",
+          "type": {
+            "defined": "ProposalId"
+          }
+        },
+        {
+          "name": "nullifier",
+          "type": {
+            "defined": "VoteNullifier"
+          }
+        },
+        {
+          "name": "receipt_bytes",
+          "type": {
+            "vec": "u8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "execute_ix",
+      "accounts": [
+        {
+          "name": "proposal",
+          "writable": false,
+          "signer": false,
+          "init": false
+        }
+      ],
+      "args": [
+        {
+          "name": "proposal_id",
+          "type": {
+            "defined": "ProposalId"
+          }
+        }
+      ]
+    }
+  ],
+  "instruction_type": "multisig_core::Instruction"
+}

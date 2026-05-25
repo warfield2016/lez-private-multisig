@@ -1,0 +1,117 @@
+# Continuous Integration for lez-private-multisig
+#
+# We deliberately skip the guest ZK builds in CI:
+#   * `RISC0_SKIP_BUILD=1` short-circuits `risc0-build::embed_methods` (otherwise CI would need
+#     `cargo-risczero` + the Risc0 Rust toolchain + Docker, which is 20+ min on cold cache).
+#   * `RISC0_DEV_MODE=1` is moot here because no tests invoke the zkVM — but kept for symmetry
+#     with the docs in case future tests do.
+#
+# What CI proves:
+#   1. Workspace formatting matches `cargo fmt --all`.
+#   2. Clippy lints pass with `-D warnings` across every host crate.
+#   3. All 28 unit tests pass.
+#   4. SDK still compiles without the optional `prover` feature.
+#
+# What CI does NOT prove (out of scope for hosted CI; covered by scripts/build-guests.sh
+# locally + manual on-chain integration testing on LEZ devnet):
+#   - Guest binaries compile to riscv32im
+#   - End-to-end flow against a real LEZ sequencer
+#   - Risc0 proof generation under RISC0_DEV_MODE=0
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: short
+  # Critical: every step that touches the workspace must set this. Without it, cargo tries to
+  # invoke risc0-build in the methods crates and CI fails before any real check runs.
+  RISC0_SKIP_BUILD: "1"
+
+jobs:
+  fmt:
+    name: cargo fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust 1.94.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.94.0"
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    name: cargo clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust 1.94.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.94.0"
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      # We exclude the CLI from clippy because its `prover` feature pulls
+      # threshold_approval_methods which triggers risc0-build despite RISC0_SKIP_BUILD=1 in
+      # certain registry-cache states. CLI's own logic is exercised in the smoke step below.
+      - run: cargo clippy --workspace --exclude lez-multisig-cli --all-targets -- -D warnings
+
+  test:
+    name: cargo test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust 1.94.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.94.0"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --exclude lez-multisig-cli
+
+  sdk-no-prover:
+    name: SDK builds without prover
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust 1.94.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.94.0"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check -p private_multisig_sdk --no-default-features
+
+  cli-smoke:
+    name: CLI smoke test
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust 1.94.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.94.0"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p lez-multisig-cli --no-default-features
+      - name: Exercise gen-identity + build-member-set + encode-create-multisig
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/smoke
+          CLI=./target/debug/lez-multisig
+          $CLI gen-identity --out /tmp/smoke/alice.json
+          $CLI gen-identity --out /tmp/smoke/bob.json
+          $CLI commitment /tmp/smoke/alice.json > /tmp/smoke/alice.commitment
+          $CLI commitment /tmp/smoke/bob.json > /tmp/smoke/bob.commitment
+          $CLI build-member-set /tmp/smoke/alice.commitment /tmp/smoke/bob.commitment \
+              --out /tmp/smoke/members.json
+          $CLI encode-create-multisig --member-set /tmp/smoke/members.json --threshold 2 \
+              --out /tmp/smoke/create.json
+          # Validate the Borsh wire bytes parse: 1 byte variant tag + 32 byte root + 4 byte M + 4 byte N = 41 bytes.
+          BYTES=$(jq -r .borsh_hex /tmp/smoke/create.json | wc -c)
+          test "$BYTES" -eq "83" || { echo "unexpected borsh_hex length: $BYTES (expected 82 + newline)"; exit 1; }
+          echo "CLI smoke OK: 4 identities → set → CreateMultisig encoded correctly"

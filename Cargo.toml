@@ -6,9 +6,9 @@ members = [
     "circuits/threshold-approval/methods",
     "sdk",
     "cli",
+    "tools/idl-gen",
     # Other members get added back as they are written:
     # "integration_tests",
-    # "tools/idl-gen",
 ]
 # Guest crates target riscv32im-risc0-zkvm-elf and form their own Cargo workspaces.
 exclude = [

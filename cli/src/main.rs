@@ -10,7 +10,7 @@ use anyhow::{anyhow, Context, Result};
 use clap::{Args, Parser, Subcommand};
 
 use private_multisig_sdk::{
-    instruction as ix, Identity, MemberCommitment, MemberSet, ProposalId, ProposalAction,
+    instruction as ix, Identity, MemberCommitment, MemberSet, ProposalAction, ProposalId,
 };
 
 #[derive(Parser)]
@@ -196,7 +196,10 @@ fn cmd_encode_create_multisig(args: EncodeCreateMultisigArgs) -> Result<()> {
     let set = load_member_set(&args.member_set)?;
     let ix = ix::create_multisig(set.root(), args.threshold, set.len());
     write_instruction(&args.out, &ix)?;
-    println!("CreateMultisig instruction written to {}", args.out.display());
+    println!(
+        "CreateMultisig instruction written to {}",
+        args.out.display()
+    );
     Ok(())
 }
 

@@ -6,10 +6,7 @@
 //!   * marks it Executed,
 //!   * hands the action back to the caller (the guest) to actually invoke.
 
-use nssa_core::{
-    account::AccountWithMetadata,
-    program::AccountPostState,
-};
+use nssa_core::{account::AccountWithMetadata, program::AccountPostState};
 
 use multisig_core::{instruction::ProposalAction, Proposal, ProposalId, ProposalStatus};
 

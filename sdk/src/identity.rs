@@ -48,7 +48,9 @@ impl Identity {
         let contents = std::fs::read_to_string(path)?;
         let stored: StoredIdentity = serde_json::from_str(&contents)?;
         let bytes = hex::decode(&stored.secret_hex)?;
-        let array: [u8; HASH_LEN] = bytes.try_into().map_err(|_| IdentityError::SecretWrongLength)?;
+        let array: [u8; HASH_LEN] = bytes
+            .try_into()
+            .map_err(|_| IdentityError::SecretWrongLength)?;
         Ok(Self {
             secret: MemberSecret(array),
         })

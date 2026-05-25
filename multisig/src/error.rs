@@ -20,7 +20,9 @@ pub enum MultisigError {
     #[error("proposal account is missing authorization")]
     ProposalUnauthorized,
 
-    #[error("proposal id mismatch: instruction declares {expected:?} but account holds {actual:?}")]
+    #[error(
+        "proposal id mismatch: instruction declares {expected:?} but account holds {actual:?}"
+    )]
     ProposalIdMismatch {
         expected: [u8; 32],
         actual: [u8; 32],
@@ -48,7 +50,9 @@ pub enum MultisigError {
     ThresholdNotMet { have: u32, need: u32 },
 
     #[error("proposal is not in Pending status (was {observed:?})")]
-    NotPending { observed: multisig_core::ProposalStatus },
+    NotPending {
+        observed: multisig_core::ProposalStatus,
+    },
 
     #[error("data serialization error: {0}")]
     DataDeserialization(String),
