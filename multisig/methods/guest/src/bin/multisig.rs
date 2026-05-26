@@ -10,7 +10,9 @@
 
 #![cfg_attr(not(test), no_main)]
 
-use multisig_core::{ApprovalPublic, Instruction, ProposalId, VoteNullifier};
+// `Instruction` is referenced by the `lez_program(instruction = "...")` attribute via its full
+// path; bringing it into scope here would conflict with the macro's generated symbol.
+use multisig_core::{ApprovalPublic, ProposalId, VoteNullifier};
 use multisig_program::{
     approve::{approve, ApproveArgs},
     create_multisig::{create_multisig, CreateMultisigArgs},
