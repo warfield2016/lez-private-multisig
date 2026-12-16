@@ -1,33 +1,12 @@
-# lez-private-multisig
+# LEZ Private Multisig
 
-A **private M-of-N multisig** for the Logos Execution Zone (LEZ).
+[![CI](https://github.com/warfield2016/lez-private-multisig/actions/workflows/ci.yml/badge.svg)](https://github.com/warfield2016/lez-private-multisig/actions/workflows/ci.yml)
 
-Submission for [LP-0002: Private M-of-N Multisig](https://logos.co/lambda/lp-0002).
+A multisig where the chain can check that enough members approved, but nobody can see **which** members did. Each approval is a zero-knowledge proof of membership. Written in Rust for the Logos Execution Zone, with RISC Zero proofs.
 
-**Live demo:** https://lez-private-multisig.vercel.app
-**Docs:** https://lez-private-multisig.vercel.app/docs
+**Demo:** https://lez-private-multisig.vercel.app · **Docs:** https://lez-private-multisig.vercel.app/docs
 
-## Submission status
-
-This is a **partial submission** against LP-0002. Status as of 2026-05-25:
-
-| Category | Item | Status |
-|---|---|---|
-| **Done** | Public repo + CI green on main | ✓ |
-| | 28 unit tests covering every verifier state edge | ✓ |
-| | SDK (`private_multisig_sdk`) for building Logos modules | ✓ |
-| | SPEL IDL at `artifacts/multisig-idl.json` | ✓ |
-| | CLI works end-to-end (gen-identity → build-set → encode-* ) | ✓ |
-| | Docs: architecture, security, nonce-compatibility, integration | ✓ |
-| | Numeric error codes (`MultisigError::code()`) | ✓ |
-| | Dockerised guest-build path for Intel Mac | ✓ |
-| **Pending** | Guest binaries published as release assets | ○ |
-| | Verifier deployed to LEZ testnet with verified program ID | ○ |
-| | CU benchmarks | ○ |
-| | Integration tests against local LEZ sequencer | ○ |
-| | Logos Basecamp app GUI (Qt/QML) | ○ |
-| | ≥5 external multisig instances created on testnet | ○ |
-| | Recorded demo video with `RISC0_DEV_MODE=0` | ○ |
+> **Status: prototype, not audited.** The verifier logic, SDK and CLI work, with 28 unit tests. It has not been deployed to a testnet or run against a live sequencer, and cost is not measured. Don't use it to hold funds.
 
 ## What it does
 
@@ -68,7 +47,6 @@ tools/idl-gen/             SPEL IDL generator
 scripts/demo.sh            Reproducible end-to-end demo (RISC0_DEV_MODE=0)
 docs/                      Architecture, security, integration
 artifacts/                 Generated IDL JSON
-_ref/                      Read-only clones of upstream Logos repos (gitignored)
 ```
 
 ## Quick start
